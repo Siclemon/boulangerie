@@ -28,28 +28,7 @@ const orders = ref<Order[]>([]);
 const levelUpCost = computed(() => +(1.5 ** (bakery.value.level - 1) * 100).toFixed(2));
 const millCost = computed(() => +(1.5 ** (bakery.value.mills - 1) * 80).toFixed(2));
 
-function levelUp() {
-	const cost = levelUpCost.value;
-	if (bakery.value.gold >= cost) {
-		pay(cost);
-		bakery.value.level++;
-	}
-}
 
-function purchaseMill() {
-	const cost = millCost.value;
-	if (bakery.value.gold >= cost) {
-		pay(cost);
-		bakery.value.mills++;
-	}
-}
-
-function pay(amount: number) {
-	bakery.value.gold -= amount;
-	stats.value.goldSpent += amount;
-	bakery.value.gold = +bakery.value.gold.toFixed(2);
-	stats.value.goldSpent = +stats.value.goldSpent.toFixed(2);
-}
 
 onMounted(() => {
 	setInterval(gameTick, 1000);
@@ -58,33 +37,20 @@ onMounted(() => {
 
 function gameTick() {
 	bakery.value.gold += 5;
-	maintenace();
-	produceFlour();
-	produceBaguettes();
+	bakery.value.maintenace(stats.value);
+	bakery.value.produceFlour(stats.value);
+	bakery.value.produceBaguettes(stats.value);
 }
 
-function maintenace() {
-	pay(0.05 * bakery.value.level * bakery.value.mills);
+function levelUp() {
+	bakery.value.levelUp(levelUpCost.value, stats.value);
 }
 
-function produceFlour() {
-	const newFlour = bakery.value.mills;
-	bakery.value.flour += newFlour;
-	stats.value.flourProduced += newFlour;
+function purchaseMill() {
+	bakery.value.purchaseMill(millCost.value, stats.value);
 }
 
-function produceBaguettes() {
-	const flourCost = bakery.value.level + 1;
-	if (bakery.value.flour >= flourCost) bake(flourCost);
-	else bake(bakery.value.flour)
-}
 
-function bake(cost: number) {
-	const bakedBaguettes = cost - 1;
-	bakery.value.baguettes += bakedBaguettes;
-	bakery.value.flour -= cost;
-	stats.value.baguettesProduced += bakedBaguettes;
-}
 
 </script>
 
