@@ -1,4 +1,5 @@
 import type { Stats } from "./interfaces";
+import { round } from "./utils";
 
 export class Bakery {
     level: number;
@@ -6,62 +7,64 @@ export class Bakery {
     gold: number;
     flour: number;
     baguettes: number;
+    stats: Stats;
 
-    constructor({ level, mills, gold, flour, baguettes }: {
+    constructor({ level, mills, gold, flour, baguettes, stats }: {
         level: number,
         mills: number,
         gold: number,
         flour: number,
         baguettes: number,
+        stats: Stats,
     }) {
         this.level = level;
         this.mills = mills;
         this.gold = gold;
         this.flour = flour;
         this.baguettes = baguettes;
+        this.stats = stats;
     }
 
-    maintenace(stats: Stats) {
-        this.pay(0.05 * this.level * this.mills, stats);
+    maintenance() {
+        this.pay(0.05 * this.level * this.mills);
     }
 
-    produceFlour(stats: Stats) {
+    produceFlour() {
         const newFlour = this.mills;
         this.flour += newFlour;
-        stats.flourProduced += newFlour;
+        this.stats.flourProduced += newFlour;
     }
 
-    produceBaguettes(stats: Stats) {
+    produceBaguettes() {
         const flourCost = this.level + 1;
-        if (this.flour >= flourCost) this.bake(flourCost, stats);
-        else this.bake(this.flour, stats)
+        if (this.flour >= flourCost) this.bake(flourCost);
+        else if (this.flour > 0) this.bake(this.flour)
     }
 
-    bake(cost: number, stats: Stats) {
+    bake(cost: number) {
         const bakedBaguettes = cost - 1;
         this.baguettes += bakedBaguettes;
         this.flour -= cost;
-        stats.baguettesProduced += bakedBaguettes;
+        this.stats.baguettesProduced += bakedBaguettes;
     }
 
-    levelUp(cost: number, stats: Stats) {
-        if (this.gold >= cost) {
-            this.pay(cost, stats);
+    levelUp(cost: number) {
+        if (this.pay(cost)) {
             this.level++;
         }
     }
 
-    purchaseMill(cost: number, stats: Stats) {
-        if (this.gold >= cost) {
-            this.pay(cost, stats);
+    purchaseMill(cost: number) {
+        if (this.pay(cost)) {
             this.mills++;
         }
     }
 
-    pay(amount: number, stats: Stats) {
-        this.gold -= amount;
-        stats.goldSpent += amount;
-        this.gold = +this.gold.toFixed(2);
-        stats.goldSpent = +stats.goldSpent.toFixed(2);
+    pay(amount: number): boolean {
+        if (this.gold - amount < 0) return false;
+        this.gold = round(this.gold - amount);
+        this.stats.goldSpent = round(this.stats.goldSpent + amount);
+        return true;
     }
+
 }

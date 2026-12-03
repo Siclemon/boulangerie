@@ -6,15 +6,15 @@ export class Order {
     baguetteAmount: number;
     pricePerBaguette: number;
     totalCost: number;
-    time: number;
+    timeLeft: number;
     progress: number;
 
     constructor(level: number) {
         this.id = Order.counter++;
         this.baguetteAmount = randomInt(5, 30 * level);
-        this.pricePerBaguette = randomInt(5, 30 * level) / 100;
+        this.pricePerBaguette = randomInt(level, 30 * level) / 100;
         this.totalCost = this.baguetteAmount * this.pricePerBaguette;
-        this.time = randomInt(10, 60);
+        this.timeLeft = randomInt(10, 60);
         this.progress = 0;
     }
 

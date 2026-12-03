@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import Resource from './Resource.vue';
 
 defineProps<{
     label: string,
     value: number,
     valueIcon: string,
-    levelUpCost: number,
+    cost: number,
 }>();
 
 defineEmits<{ purchase: [] }>();
@@ -14,10 +15,10 @@ defineEmits<{ purchase: [] }>();
 <template>
     <div class="jsp">
         <div>
-            <span>{{ label }} {{ value }}{{ valueIcon }}</span>
+            <Resource :label :value :valueIcon></Resource>
             <button @click="$emit('purchase')">+</button>
         </div>
-        <span>{{ levelUpCost }}💰</span>
+        <span>{{ cost }}💰</span>
     </div>
 </template>
 
