@@ -7,6 +7,7 @@ import Purchasable from './components/Purchasable.vue';
 import Resource from './components/Resource.vue';
 import Stat from './components/Stat.vue';
 import { round } from './utils.ts';
+import OrderTable from './components/OrderTable.vue';
 
 const default_stats: Stats = {
 	goldEarned: 0,
@@ -31,7 +32,9 @@ const millCost = computed(() => round(1.5 ** (bakery.value.mills - 1) * 80));
 
 onMounted(() => {
 	setInterval(gameTick, 1000);
-	orders.value.push(new Order(bakery.value.level))
+	for (let i = 0; i < 10; i++) {
+		orders.value.push(new Order(bakery.value.level));
+	}
 });
 
 function gameTick() {
@@ -39,6 +42,7 @@ function gameTick() {
 	bakery.value.maintenance();
 	bakery.value.produceFlour();
 	bakery.value.produceBaguettes();
+	orders.value.forEach(order => order.tick());
 }
 
 function levelUp() {
@@ -49,6 +53,16 @@ function purchaseMill() {
 	bakery.value.purchaseMill(millCost.value);
 }
 
+function acceptOrder(id: number) {
+	orders.value.find(order => order.id === id)?.accept();
+}
+
+function declineOrder(id: number) {
+	const index = orders.value.findIndex(order => order.id === id);
+	if (index === -1) return;
+	orders.value[index]!.decline;
+	orders.value.splice(index, 1, new Order(bakery.value.level));
+}
 
 </script>
 
@@ -63,11 +77,12 @@ function purchaseMill() {
 		</div>
 	</header>
 	<section>
-		<header>Boulangerie <button>Ouvrir/Fermer la boulangerie</button></header>
+		<header>
+			<h2>Boulangerie</h2><button>Ouvrir/Fermer la boulangerie</button>
+		</header>
 		<img src="" alt="">
 		<div>
-			<Purchasable :value="bakery.level" label="Niveau" valueIcon="⚡" :cost="levelUpCost"
-				@purchase="levelUp()">
+			<Purchasable :value="bakery.level" label="Niveau" valueIcon="⚡" :cost="levelUpCost" @purchase="levelUp()">
 			</Purchasable>
 			<Purchasable :value="bakery.mills" label="Moulins " valueIcon="💨" :cost="millCost"
 				@purchase="purchaseMill()">
@@ -77,6 +92,7 @@ function purchaseMill() {
 			<Resource label="Baguettes" :value="bakery.baguettes" valueIcon="🥖"></Resource>
 		</div>
 	</section>
+	<OrderTable :orders @accept="acceptOrder" @decline="declineOrder"></OrderTable>
 	<button @click="bakery.gold += 1000">cheat</button>
 </template>
 
@@ -108,10 +124,13 @@ section {
 
 	header {
 		background-color: var(--header-color);
-		font-size: 1.3rem;
-		padding: 5px;
 		border-bottom: 2px solid black;
 		width: 100%;
+
+		h2 {
+			font-size: 1.3rem;
+			padding: 5px;
+		}
 	}
 
 }

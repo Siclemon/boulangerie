@@ -1,4 +1,4 @@
-import { randomInt } from "./utils";
+import { randomInt, round } from "./utils";
 
 export class Order {
     static counter: number = 1;
@@ -8,14 +8,30 @@ export class Order {
     totalCost: number;
     timeLeft: number;
     progress: number;
+    state: 'pending' | 'accepted' | 'declined' | 'expired' | 'delivered';
 
     constructor(level: number) {
         this.id = Order.counter++;
         this.baguetteAmount = randomInt(5, 30 * level);
         this.pricePerBaguette = randomInt(level, 30 * level) / 100;
-        this.totalCost = this.baguetteAmount * this.pricePerBaguette;
+        this.totalCost = round(this.baguetteAmount * this.pricePerBaguette);
         this.timeLeft = randomInt(10, 60);
         this.progress = 0;
+        this.state = 'pending';
+    }
+
+    tick() {
+        this.timeLeft--;
+        if (this.timeLeft <= 0) this.state = 'expired';
+    }
+
+    accept() {
+        this.timeLeft = 90;
+        this.state = 'accepted';
+    }
+
+    decline() {
+        this.state = 'declined';
     }
 
 }
