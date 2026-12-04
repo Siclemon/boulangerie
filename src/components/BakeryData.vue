@@ -9,7 +9,10 @@ defineProps<{
     millCost: number,
 }>();
 
-defineEmits<{ purchase: [string] }>();
+defineEmits<{
+    levelUp: [],
+    purchaseMill: [],
+}>();
 
 </script>
 
@@ -18,9 +21,9 @@ defineEmits<{ purchase: [string] }>();
         <img src="" alt="">
         <div>
             <BakeryDataUpgrade :value="bakery.level" label="Niveau" valueIcon="⚡" :cost="levelUpCost"
-                @purchase="$emit('purchase', 'levelUp')" />
+                @purchase="$emit('levelUp')" />
             <BakeryDataUpgrade :value="bakery.mills" label="Moulins" valueIcon="💨" :cost="millCost"
-                @purchase="$emit('purchase', 'purchaseMill')" />
+                @purchase="$emit('purchaseMill')" />
             <BakeryDataResource label="Or" :value="bakery.gold" valueIcon="💰" />
             <BakeryDataResource label="Farine" :value="bakery.flour" valueIcon="💰" />
             <BakeryDataResource label="Baguettes" :value="bakery.baguettes" valueIcon="🥖" />

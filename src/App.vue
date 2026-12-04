@@ -34,7 +34,7 @@ const levelUpCost = computed(() => round(1.5 ** (bakery.value.level - 1) * 100))
 const millCost = computed(() => round(1.5 ** (bakery.value.mills - 1) * 80));
 
 onMounted(() => {
-	const id = setInterval(gameTick, 1000);
+	const id = setInterval(gameTick, 300);
 	for (let i = 0; i < 10; i++) {
 		orders.value.push(new Order(bakery.value.level));
 	}
@@ -55,6 +55,7 @@ function ordersTick() {
 		order.tick();
 		if (order.state === 'expired') replaceOrder(index);
 	});
+	acceptedOrders.value = acceptedOrders.value.filter(order => order.state === 'accepted');
 }
 
 function acceptedOrdersTick() {
@@ -69,10 +70,15 @@ function acceptedOrdersTick() {
 
 function deliver(order: Order) {
 	order.deliver();
+	newLog('delivery', order.baguetteAmount);
 	bakery.value.baguettes -= order.baguetteAmount;
-	bakery.value.getPaid(order.totalCost);
+	winMoney(order.totalCost);
 	replaceOrder(orders.value.indexOf(order));
-	acceptedOrders.value.shift();
+}
+
+function winMoney(amount: number) {
+	bakery.value.getPaid(amount);
+	newLog('money', amount);
 }
 
 function levelUp() {
@@ -88,6 +94,7 @@ function acceptOrder(id: number) {
 	if (!order) return console.error('Order not found')
 	order.accept();
 	acceptedOrders.value.push(order);
+	newLog('accept', id);
 }
 
 function declineOrder(id: number) {
@@ -101,12 +108,24 @@ function replaceOrder(index: number) {
 	orders.value.splice(index, 1, new Order(bakery.value.level));
 }
 
-function purchase(thing: string) {
-	thing === 'levelUp' ? levelUp() : purchaseMill();
-}
-
-function newLog() {
-
+function newLog(type: 'money' | 'delivery' | 'accept', value: number) {
+	const time = (new Date()).toLocaleTimeString();
+	let msg;
+	switch (type) {
+		case 'money':
+			msg = `La boulangerie a gagné ${value} Or`;
+			break;
+		case 'delivery':
+			msg = `La boulangerie a livré ${value} baguettes`;
+			break;
+		case 'accept':
+			msg = `La commande ${value} a été acceptée`;
+			break;
+	}
+	logs.value.push({
+		time: time,
+		message: msg,
+	});
 }
 
 </script>
@@ -128,7 +147,8 @@ function newLog() {
 			<button>Ouvrir/Fermer la boulangerie</button>
 		</template>
 		<template #content>
-			<BakeryData :bakery="bakery" :levelUpCost="levelUpCost" :millCost="millCost" @purchase="purchase" />
+			<BakeryData :bakery="bakery" :levelUpCost="levelUpCost" :millCost="millCost" @levelUp="levelUp"
+				@purchaseMill="purchaseMill" />
 		</template>
 	</AppSection>
 
@@ -142,7 +162,10 @@ function newLog() {
 
 	<AppSection>
 		<template #name>Log</template>
-		<LogJournal :logs />
+		<template #content>
+			<LogJournal :logs />
+		</template>
+
 	</AppSection>
 </template>
 
