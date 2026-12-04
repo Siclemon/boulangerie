@@ -21,8 +21,9 @@ export class Order {
     }
 
     tick() {
+        if (!['pending', 'accepted'].includes(this.state)) return;
         this.timeLeft--;
-        if (this.timeLeft <= 0) this.state = 'expired';
+        if (this.timeLeft <= 0) this.expire();
     }
 
     accept() {
@@ -32,6 +33,19 @@ export class Order {
 
     decline() {
         this.state = 'declined';
+    }
+
+    expire() {
+        this.state = 'expired';
+    }
+
+    baGet(amount: number = 1) {
+        this.progress += amount;
+        if (this.progress >= this.baguetteAmount) this.deliver();
+    }
+
+    deliver() {
+        this.state = 'delivered';
     }
 
 }

@@ -38,7 +38,7 @@ export class Bakery {
     produceBaguettes() {
         const flourCost = this.level + 1;
         if (this.flour >= flourCost) this.bake(flourCost);
-        else if (this.flour > 0) this.bake(this.flour)
+        else if (this.flour > 1) this.bake(this.flour)
     }
 
     bake(cost: number) {
@@ -67,4 +67,8 @@ export class Bakery {
         return true;
     }
 
+    getPaid(amount: number) {
+        this.gold = round(this.gold + amount);
+        this.stats.goldEarned = round(this.stats.goldEarned + amount);
+    }
 }

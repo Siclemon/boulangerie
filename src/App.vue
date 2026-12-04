@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
-import type { Stats } from './interfaces.ts';
+import { ref, onMounted, computed, watch, watchEffect } from 'vue';
+import type { Log, Stats } from './interfaces.ts';
 import { Order } from './Order.ts';
 import { Bakery } from './Bakery.ts';
-import Purchasable from './components/Purchasable.vue';
-import Resource from './components/Resource.vue';
-import Stat from './components/Stat.vue';
 import { round } from './utils.ts';
+import Stat from './components/Stat.vue';
 import OrderTable from './components/OrderTable.vue';
+import AppSection from './components/AppSection.vue';
+import BakeryData from './components/BakeryData.vue';
+import LogJournal from './components/LogJournal.vue';
 
 const default_stats: Stats = {
 	goldEarned: 0,
@@ -19,7 +20,7 @@ const default_stats: Stats = {
 const default_state = {
 	level: 1,
 	mills: 1,
-	gold: 5000,
+	gold: 50,
 	flour: 50,
 	baguettes: 0,
 	stats: default_stats,
@@ -27,14 +28,17 @@ const default_state = {
 
 const bakery = ref<Bakery>(new Bakery(default_state));
 const orders = ref<Order[]>([]);
+const acceptedOrders = ref<Order[]>([]);
+const logs = ref<Log[]>([]);
 const levelUpCost = computed(() => round(1.5 ** (bakery.value.level - 1) * 100));
 const millCost = computed(() => round(1.5 ** (bakery.value.mills - 1) * 80));
 
 onMounted(() => {
-	setInterval(gameTick, 1000);
+	const id = setInterval(gameTick, 1000);
 	for (let i = 0; i < 10; i++) {
 		orders.value.push(new Order(bakery.value.level));
 	}
+	// clearInterval(id);
 });
 
 function gameTick() {
@@ -42,7 +46,33 @@ function gameTick() {
 	bakery.value.maintenance();
 	bakery.value.produceFlour();
 	bakery.value.produceBaguettes();
-	orders.value.forEach(order => order.tick());
+	acceptedOrdersTick();
+	ordersTick();
+}
+
+function ordersTick() {
+	orders.value.forEach((order, index) => {
+		order.tick();
+		if (order.state === 'expired') replaceOrder(index);
+	});
+}
+
+function acceptedOrdersTick() {
+	let availableBaguettes = bakery.value.baguettes;
+	acceptedOrders.value.forEach(order => {
+		const wanted = Math.min(availableBaguettes, order.baguetteAmount);
+		order.progress = wanted;
+		availableBaguettes -= wanted;
+		if (order.progress === order.baguetteAmount) deliver(order);
+	});
+}
+
+function deliver(order: Order) {
+	order.deliver();
+	bakery.value.baguettes -= order.baguetteAmount;
+	bakery.value.getPaid(order.totalCost);
+	replaceOrder(orders.value.indexOf(order));
+	acceptedOrders.value.shift();
 }
 
 function levelUp() {
@@ -54,14 +84,29 @@ function purchaseMill() {
 }
 
 function acceptOrder(id: number) {
-	orders.value.find(order => order.id === id)?.accept();
+	const order = orders.value.find(order => order.id === id);
+	if (!order) return console.error('Order not found')
+	order.accept();
+	acceptedOrders.value.push(order);
 }
 
 function declineOrder(id: number) {
 	const index = orders.value.findIndex(order => order.id === id);
 	if (index === -1) return;
-	orders.value[index]!.decline;
+	orders.value[index]!.decline();
+	replaceOrder(index);
+}
+
+function replaceOrder(index: number) {
 	orders.value.splice(index, 1, new Order(bakery.value.level));
+}
+
+function purchase(thing: string) {
+	thing === 'levelUp' ? levelUp() : purchaseMill();
+}
+
+function newLog() {
+
 }
 
 </script>
@@ -76,24 +121,29 @@ function declineOrder(id: number) {
 			<Stat :value="bakery.stats.baguettesProduced" label="Baguettes produites"></Stat>
 		</div>
 	</header>
-	<section>
-		<header>
-			<h2>Boulangerie</h2><button>Ouvrir/Fermer la boulangerie</button>
-		</header>
-		<img src="" alt="">
-		<div>
-			<Purchasable :value="bakery.level" label="Niveau" valueIcon="⚡" :cost="levelUpCost" @purchase="levelUp()">
-			</Purchasable>
-			<Purchasable :value="bakery.mills" label="Moulins " valueIcon="💨" :cost="millCost"
-				@purchase="purchaseMill()">
-			</Purchasable>
-			<Resource label="Or" :value="bakery.gold" valueIcon="💰"></Resource>
-			<Resource label="Farine" :value="bakery.flour" valueIcon="💰"></Resource>
-			<Resource label="Baguettes" :value="bakery.baguettes" valueIcon="🥖"></Resource>
-		</div>
-	</section>
-	<OrderTable :orders @accept="acceptOrder" @decline="declineOrder"></OrderTable>
+
+	<AppSection>
+		<template #name>Boulangerie</template>
+		<template #headerButton>
+			<button>Ouvrir/Fermer la boulangerie</button>
+		</template>
+		<template #content>
+			<BakeryData :bakery="bakery" :levelUpCost="levelUpCost" :millCost="millCost" @purchase="purchase" />
+		</template>
+	</AppSection>
+
+	<AppSection>
+		<template #name>Commandes</template>
+		<template #content>
+			<OrderTable :orders @accept="acceptOrder" @decline="declineOrder"></OrderTable>
+		</template>
+	</AppSection>
 	<button @click="bakery.gold += 1000">cheat</button>
+
+	<AppSection>
+		<template #name>Log</template>
+		<LogJournal :logs />
+	</AppSection>
 </template>
 
 <style scoped>
@@ -114,24 +164,5 @@ header {
 			display: inline;
 		}
 	}
-}
-
-section {
-	border: 2px solid black;
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-
-	header {
-		background-color: var(--header-color);
-		border-bottom: 2px solid black;
-		width: 100%;
-
-		h2 {
-			font-size: 1.3rem;
-			padding: 5px;
-		}
-	}
-
 }
 </style>

@@ -18,9 +18,50 @@ defineEmits<{ accept: [number], decline: [number] }>();
                 <button @click="$emit('accept', order.id)">Y</button>
                 <button @click="$emit('decline', order.id)">N</button>
             </template>
+            <template v-if="order.state === 'accepted'">
+                <progress min="0" :max="order.baguetteAmount" :value="order.progress"></progress>
+                {{ order.progress }}/{{ order.baguetteAmount }}
+            </template>
         </td>
-        {{ order.state }}
+        <!-- {{ order.state }}
+        {{ order.progress }} -->
     </tr>
 </template>
 
-<style scoped></style>
+<style scoped>
+td {
+    padding: 8px;
+
+    &:not(:last-child) {
+        text-align: center;
+    }
+}
+
+tr:nth-child(even) {
+    background-color: var(--surface-color);
+}
+
+progress {
+    --bg: #006400;
+    --prog: #adff2f;
+
+    -webkit-appearance: none;
+    appearance: none;
+    border: none;
+    height: 1em;
+    width: 70%;
+    background-color: var(--bg);
+}
+
+progress::-moz-progress-bar {
+    background-color: var(--prog);
+}
+
+progress::-webkit-progress-bar {
+    background-color: var(--bg);
+}
+
+progress::-webkit-progress-value {
+    background-color: var(--prog);
+}
+</style>

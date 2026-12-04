@@ -4,3 +4,8 @@ export interface Stats {
     flourProduced: number,
     baguettesProduced: number,
 }
+
+export interface Log {
+    time: string,
+    message: string,
+}

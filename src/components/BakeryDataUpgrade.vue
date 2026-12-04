@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Resource from './Resource.vue';
+import BakeryDataResource from './BakeryDataResource.vue';
 
 defineProps<{
     label: string,
@@ -14,11 +14,11 @@ defineEmits<{ purchase: [] }>();
 
 <template>
     <div class="jsp">
-        <div>
-            <Resource :label :value :valueIcon></Resource>
+        <BakeryDataResource :label :value :valueIcon />
+        <div class="buy">
             <button @click="$emit('purchase')">+</button>
+            <span>{{ cost }}💰</span>
         </div>
-        <span>{{ cost }}💰</span>
     </div>
 </template>
 
@@ -26,12 +26,19 @@ defineEmits<{ purchase: [] }>();
 .jsp {
     display: flex;
     justify-content: space-between;
-    width: 320px;
+    width: 350px;
 
-    div {
+
+
+    .buy {
         display: flex;
         justify-content: space-between;
-        width: 220px;
+
+        span {
+            display: inline-block;
+            width: 10ch;
+            text-align: end;
+        }
     }
 }
 </style>
