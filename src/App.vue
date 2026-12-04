@@ -15,7 +15,7 @@ const default_stats: Stats = {
 	goldSpent: 0,
 	flourProduced: 0,
 	baguettesProduced: 0,
-}
+};
 
 const default_state = {
 	level: 1,
@@ -26,28 +26,35 @@ const default_state = {
 	stats: default_stats,
 };
 
+let gameLoopId: number;
 const bakery = ref<Bakery>(new Bakery(default_state));
 const orders = ref<Order[]>([]);
 const acceptedOrders = ref<Order[]>([]);
 const logs = ref<Log[]>([]);
+const running = ref<boolean>(false);
 const levelUpCost = computed(() => round(1.5 ** (bakery.value.level - 1) * 100));
 const millCost = computed(() => round(1.5 ** (bakery.value.mills - 1) * 80));
 
 onMounted(() => {
-	const id = setInterval(gameTick, 300);
-	for (let i = 0; i < 10; i++) {
-		orders.value.push(new Order(bakery.value.level));
+	loadData();
+});
+
+watch(running, () => {
+	if (running.value) {
+		gameLoopId = setInterval(gameTick, 1000);
 	}
-	// clearInterval(id);
+	else {
+		clearInterval(gameLoopId);
+	}
 });
 
 function gameTick() {
-	// bakery.value.gold += 5;
 	bakery.value.maintenance();
 	bakery.value.produceFlour();
 	bakery.value.produceBaguettes();
 	acceptedOrdersTick();
 	ordersTick();
+	saveData();
 }
 
 function ordersTick() {
@@ -128,6 +135,29 @@ function newLog(type: 'money' | 'delivery' | 'accept', value: number) {
 	});
 }
 
+function saveData() {
+	const data = {
+		bakeryData: bakery.value,
+		ordersData: orders.value,
+		ordersIDCounter: Order.counter,
+	}
+	localStorage.setItem('bakery', JSON.stringify(data));
+}
+
+function loadData() {
+	const data = JSON.parse(localStorage.getItem('bakery') ?? 'null');
+	if (!data) return initOrders();
+	const { bakeryData, ordersData, ordersIDCounter } = data;
+	bakery.value = new Bakery(bakeryData);
+	for (const order in ordersData) orders.value.push(Order.reBuildOrder(ordersData[order]));
+	acceptedOrders.value = orders.value.filter(order => order.state === 'accepted').sort((a, b) => a.timeLeft - b.timeLeft);
+	Order.counter = ordersIDCounter;
+}
+
+function initOrders() {
+	for (let i = 0; i < 10; i++) orders.value.push(new Order(bakery.value.level));
+}
+
 </script>
 
 <template>
@@ -144,7 +174,7 @@ function newLog(type: 'money' | 'delivery' | 'accept', value: number) {
 	<AppSection>
 		<template #name>Boulangerie</template>
 		<template #headerButton>
-			<button>Ouvrir/Fermer la boulangerie</button>
+			<button @click="running = !running">{{ running ? 'Fermer' : 'Ouvrir' }} la boulangerie</button>
 		</template>
 		<template #content>
 			<BakeryData :bakery="bakery" :levelUpCost="levelUpCost" :millCost="millCost" @levelUp="levelUp"

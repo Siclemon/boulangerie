@@ -25,6 +25,12 @@ export class Bakery {
         this.stats = stats;
     }
 
+    static fromJSON(json: string): Bakery {
+        // return Object.assign(new Bakery(), JSON.parse(json))
+        // return new Bakery({...JSON.parse(json)}, )
+        return new Bakery(JSON.parse(json))
+    }
+
     maintenance() {
         this.pay(0.05 * this.level * this.mills);
     }

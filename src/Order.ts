@@ -20,6 +20,18 @@ export class Order {
         this.state = 'pending';
     }
 
+    static reBuildOrder(order: Order): Order {
+        const newOrder = new Order(0);
+        newOrder.id = order.id;
+        newOrder.baguetteAmount = order.baguetteAmount;
+        newOrder.pricePerBaguette = order.pricePerBaguette;
+        newOrder.totalCost = order.totalCost;
+        newOrder.timeLeft = order.timeLeft;
+        newOrder.progress = order.progress;
+        newOrder.state = order.state;
+        return newOrder;
+    }
+
     tick() {
         if (!['pending', 'accepted'].includes(this.state)) return;
         this.timeLeft--;
@@ -37,11 +49,6 @@ export class Order {
 
     expire() {
         this.state = 'expired';
-    }
-
-    baGet(amount: number = 1) {
-        this.progress += amount;
-        if (this.progress >= this.baguetteAmount) this.deliver();
     }
 
     deliver() {
